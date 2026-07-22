@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Petualangan Matematika Seru!</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background: linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            color: #831843; /* Pink-900 */
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            border: 4px solid #f9a8d4; /* Pink-300 */
+            box-shadow: 0 10px 25px rgba(236, 72, 153, 0.15);
+        }
+
+        .btn-pink {
+            background: linear-gradient(to bottom, #f472b6, #ec4899);
+            box-shadow: 0 4px 0 #be185d, 0 5px 10px rgba(236, 72, 153, 0.3);
+            transition: all 0.1s;
+        }
+
+        .btn-pink:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #be185d;
+        }
+
+        .animate-bounce-slow {
+            animation: bounce-slow 3s infinite;
+        }
+
+        @keyframes bounce-slow {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .hidden { display: none !important; }
+        
+        input[type="number"]::-webkit-inner-spin-button, 
+        input[type="number"]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        
+        /* Modal animations */
+        .fade-in { animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; scale: 0.9; } to { opacity: 1; scale: 1; } }
+
+        .locked-level {
+            filter: grayscale(100%);
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+            border-color: #d1d5db !important;
+        }
+        
+        .shake {
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+
+    <main id="app" class="glass-card w-full max-w-2xl rounded-3xl p-6 sm:p-10 text-center relative overflow-hidden">
+        
+        <button onclick="audioSys.toggleMute()" class="absolute top-4 right-4 bg-white/80 p-2 rounded-full shadow-md text-xl hover:bg-pink-100 transition-colors z-50 border-2 border-pink-200" title="Matikan/Nyalakan Suara">
+            <span id="mute-btn-icon">🔊</span>
+        </button>
+
+        <!-- Decoration Elements -->
+        <div class="absolute -top-10 -left-10 text-6xl opacity-20">🌸</div>
+        <div class="absolute -bottom-5 -right-5 text-6xl opacity-20">🎀</div>
+        <div class="absolute top-1/2 right-2 text-4xl opacity-20 animate-bounce-slow">✨</div>
+
+        <!-- 1. START SCREEN -->
+        <div id="screen-start" class="space-y-6">
+            <h1 class="text-4xl sm:text-5xl font-bold text-pink-600 mb-2 drop-shadow-sm">
+                Petualangan<br>Matematika!
+            </h1>
+            <p class="text-lg sm:text-xl text-pink-800 font-medium mb-8">
+                Yuk, belajar penjumlahan seru bersama-sama! 🚀
+            </p>
+            <div class="flex justify-center mt-4 mb-6">
+                <img src="https://placehold.co/200x200/fbcfe8/ec4899?text=Belajar+Seru!&font=raleway" alt="Mascot" class="rounded-full shadow-lg border-4 border-white">
+            </div>
+            <div class="flex flex-col items-center gap-4">
+                <input type="text" id="player-name" placeholder="Tulis namamu di sini..." class="w-full max-w-xs text-center text-2xl font-bold text-pink-700 bg-white border-4 border-pink-300 rounded-2xl py-3 focus:outline-none focus:border-pink-500 shadow-inner" autocomplete="off">
+                <button onclick="login()" class="btn-pink text-white text-2xl font-bold py-4 px-10 rounded-full w-full sm:w-auto">
+                    Mulai Belajar! 🎮
+                </button>
+            </div>
+        </div>
+
+        <!-- 1.5 LEVEL SELECT SCREEN -->
+        <div id="screen-level-select" class="hidden space-y-6">
+            <h2 id="welcome-text" class="text-3xl font-bold text-pink-600 mb-2 mt-4">Halo, Teman! 👋</h2>
+            <p class="text-lg text-pink-800 font-medium mb-2">Pilih level permainanmu:</p>
+            <p class="text-sm text-pink-600 font-bold mb-6 bg-pink-100 p-2 rounded-xl inline-block shadow-inner border border-pink-200">Dapatkan nilai minimal 75 untuk membuka level berikutnya! 🔓</p>
+            
+            <div id="level-buttons-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-lg mx-auto">
+            </div>
+        </div>
+
+        <!-- 2. LEVEL INTRO SCREEN -->
+        <div id="screen-level-intro" class="hidden space-y-6">
+            <h2 id="intro-title" class="text-4xl font-bold text-pink-600">Level 1</h2>
+            <p id="intro-desc" class="text-xl text-pink-800">Penjumlahan Dasar 0 - 9</p>
+            <div class="py-10">
+                <span class="text-6xl animate-bounce-slow inline-block">🎯</span>
+            </div>
+            <button onclick="startLevel()" class="btn-pink text-white text-2xl font-bold py-4 px-10 rounded-full w-full sm:w-auto">
+                Siap? Mulai!
+            </button>
+        </div>
+
+        <!-- 3. GAME SCREEN -->
+        <div id="screen-game" class="hidden space-y-6">
+            <!-- Header Progress -->
+            <div class="flex justify-between items-center mb-4">
+                <div class="text-sm sm:text-lg font-bold text-pink-600 bg-pink-100 px-3 py-2 rounded-full shadow-inner" id="level-indicator">Level 1</div>
+                <div class="text-sm sm:text-lg font-bold text-pink-600 bg-pink-100 px-3 py-2 rounded-full shadow-inner" id="player-indicator">Nama</div>
+                <div class="text-sm sm:text-lg font-bold text-pink-600 bg-pink-100 px-3 py-2 rounded-full shadow-inner" id="question-indicator">Soal 1/10</div>
+            </div>
+            
+            <div class="w-full bg-pink-200 rounded-full h-4 mb-8 shadow-inner overflow-hidden">
+                <div id="progress-bar" class="bg-gradient-to-r from-pink-400 to-pink-500 h-4 rounded-full transition-all duration-300" style="width: 10%"></div>
+            </div>
+
+            <!-- Question Area -->
+            <div id="question-text" class="text-3xl sm:text-4xl font-bold text-pink-700 my-8 leading-tight min-h-[100px] flex items-center justify-center">
+                5 + 4 = ?
+            </div>
+
+            <!-- Input Area -->
+            <div class="flex flex-col items-center gap-4">
+                <input type="number" id="answer-input" placeholder="Tulis jawabanmu" class="w-full max-w-xs text-center text-3xl font-bold text-pink-700 bg-white border-4 border-pink-300 rounded-2xl py-4 focus:outline-none focus:border-pink-500 shadow-inner" autocomplete="off" onkeypress="handleEnter(event)">
+                
+                <button onclick="checkAnswer()" class="btn-pink text-white text-xl font-bold py-3 px-8 rounded-full w-full max-w-xs mt-4">
+                    Cek Jawaban ✔️
+                </button>
+            </div>
+        </div>
+
+        <!-- 4. FEEDBACK OVERLAY (Correct/Wrong) -->
+        <div id="feedback-overlay" class="hidden absolute inset-0 bg-white/90 z-10 flex flex-col items-center justify-center p-6 fade-in">
+            <div id="feedback-icon" class="text-8xl mb-4">🎉</div>
+            <h2 id="feedback-title" class="text-3xl font-bold text-pink-600 mb-2">Hebat!</h2>
+            <p id="feedback-msg" class="text-xl text-pink-800 font-medium mb-8 text-center leading-relaxed">
+                Jawabanmu benar! Kamu memang pintar.
+            </p>
+            <button onclick="nextQuestion()" class="btn-pink text-white text-xl font-bold py-3 px-10 rounded-full">
+                Lanjut ➡️
+            </button>
+        </div>
+
+        <!-- 5. LEVEL REPORT SCREEN -->
+        <div id="screen-report" class="hidden space-y-6 w-full">
+            <h2 class="text-3xl font-bold text-pink-600">Laporan Level <span id="report-level-num">1</span> 📜</h2>
+            
+            <div class="bg-pink-50 rounded-2xl p-6 border-2 border-pink-200 shadow-inner">
+                <div class="text-5xl mb-4" id="report-emoji">⭐</div>
+                <h3 class="text-2xl font-bold text-pink-800 mb-2">Skor Kamu: <span id="report-score">100</span></h3>
+                <p id="report-message" class="text-lg text-pink-600 font-medium mb-4">Luar biasa! Kamu menyelesaikan semua soal.</p>
+                
+                <!-- Mistakes List -->
+                <div id="mistakes-container" class="mt-6 text-left hidden">
+                    <h4 class="font-bold text-pink-700 mb-2 text-lg">Catatan Belajar:</h4>
+                    <ul id="mistakes-list" class="space-y-3 max-h-40 overflow-y-auto pr-2 text-sm text-pink-800 bg-white p-4 rounded-xl border border-pink-100">
+                        <!-- Mistakes injected here via JS -->
+                    </ul>
+                </div>
+            </div>
+
+            <button onclick="returnToMenu()" class="btn-pink text-white text-xl font-bold py-3 px-8 rounded-full w-full sm:w-auto">
+                Kembali ke Menu Level 🏠
+            </button>
+        </div>
+    </main>
+
+    <script>
+        const GAME_DATA = {
+            playerName: '',
+            level: 1,
+            maxLevels: 4,
+            unlockedLevels: [1], // Level 1 otomatis terbuka
+            questions: [],
+            currentQIndex: 0,
+            score: 0,
+            mistakes: [],
+            bank: { 1: [], 2: [], 3: [], 4: [] }
+        };
+
+        const LEVEL_CONFIG = {
+            1: { title: "Level 1", desc: "Penjumlahan 0 - 9", total: 10 },
+            2: { title: "Level 2", desc: "Penjumlahan 10 - 99", total: 10 },
+            3: { title: "Level 3", desc: "Penjumlahan 100 - 999", total: 5 },
+            4: { title: "Level 4", desc: "Soal Cerita Seru!", total: 5 }
+        };
+
+        const audioSys = {
+            bgmSynth: null,
+            bgmPattern: null,
+            sfxSynth: null,
+            polySynth: null,
+            isMuted: false,
+            initialized: false,
+            
+            init: async function() {
+                if (this.initialized) return;
+                await Tone.start();
+                
+                // Synth untuk BGM (Musik Latar)
+                this.bgmSynth = new Tone.Synth({
+                    oscillator: { type: "triangle" },
+                    envelope: { attack: 0.1, decay: 0.2, sustain: 0.5, release: 1 }
+                }).toDestination();
+                this.bgmSynth.volume.value = -18; // Volume pelan
+                
+                this.bgmPattern = new Tone.Pattern((time, note) => {
+                    this.bgmSynth.triggerAttackRelease(note, "8n", time);
+                }, [], "upDown");
+                
+                Tone.Transport.start();
+                
+                // Synth untuk Efek Suara (SFX)
+                this.sfxSynth = new Tone.Synth({
+                    envelope: { attack: 0.01, decay: 0.1, sustain: 0, release: 0.1 }
+                }).toDestination();
+                this.sfxSynth.volume.value = -10;
+                
+                this.polySynth = new Tone.PolySynth(Tone.Synth).toDestination();
+                this.polySynth.volume.value = -12;
+                
+                this.initialized = true;
+            },
+            
+            playClick: function() {
+                if (this.isMuted || !this.initialized) return;
+                this.sfxSynth.triggerAttackRelease("C6", "32n");
+            },
+            
+            playCorrect: function() {
+                if (this.isMuted || !this.initialized) return;
+                const now = Tone.now();
+                this.polySynth.triggerAttackRelease(["C5", "E5", "G5"], "8n", now);
+                this.polySynth.triggerAttackRelease(["C6", "E6"], "4n", now + 0.15);
+            },
+            
+            playWrong: function() {
+                if (this.isMuted || !this.initialized) return;
+                const now = Tone.now();
+                this.sfxSynth.triggerAttackRelease("Eb4", "8n", now);
+                this.sfxSynth.triggerAttackRelease("Db4", "4n", now + 0.15);
+            },
+            
+            playBGM: function(track) {
+                if (!this.initialized) return;
+                this.bgmPattern.stop();
+                
+                let notes = [];
+                // Melodi berbeda tiap halaman
+                switch (track) {
+                    case 'start': notes = ["C4", "E4", "G4", "C5"]; this.bgmPattern.interval = "4n"; break;
+                    case 'level1': notes = ["F4", "A4", "C5"]; this.bgmPattern.interval = "4n"; break;
+                    case 'level2': notes = ["G4", "B4", "D5", "B4"]; this.bgmPattern.interval = "8n"; break;
+                    case 'level3': notes = ["A3", "C4", "E4", "A4"]; this.bgmPattern.interval = "8n"; break;
+                    case 'level4': notes = ["D4", "F#4", "A4", "D5"]; this.bgmPattern.interval = "8n"; break;
+                }
+                this.bgmPattern.values = notes;
+                
+                if (!this.isMuted) {
+                    this.bgmPattern.start(0);
+                }
+            },
+            
+            toggleMute: function() {
+                this.isMuted = !this.isMuted;
+                const icon = document.getElementById('mute-btn-icon');
+                if (this.isMuted) {
+                    this.bgmPattern.stop();
+                    icon.innerText = "🔇";
+                } else {
+                    if (this.initialized) this.bgmPattern.start(0);
+                    icon.innerText = "🔊";
+                }
+                this.playClick();
+            }
+        };
+
+        const screens = {
+            start: document.getElementById('screen-start'),
+            levelSelect: document.getElementById('screen-level-select'),
+            intro: document.getElementById('screen-level-intro'),
+            game: document.getElementById('screen-game'),
+            report: document.getElementById('screen-report')
+        };
+        const overlay = document.getElementById('feedback-overlay');
+        const answerInput = document.getElementById('answer-input');
+
+        window.onload = () => {
+            generateAllBanks();
+        };
+
+        function showScreen(screenName) {
+            Object.values(screens).forEach(s => s.classList.add('hidden'));
+            screens[screenName].classList.remove('hidden');
+            overlay.classList.add('hidden');
+        }
+
+        function generateAllBanks() {
+            for (let i = 0; i < 100; i++) {
+                let a = Math.floor(Math.random() * 10);
+                let b = Math.floor(Math.random() * 10);
+                GAME_DATA.bank[1].push({ text: `${a} + ${b} = ... ?`, answer: a + b });
+            }
+
+            for (let i = 0; i < 100; i++) {
+                let a = Math.floor(Math.random() * 90) + 10;
+                let b = Math.floor(Math.random() * 90) + 10;
+                GAME_DATA.bank[2].push({ text: `${a} + ${b} = ... ?`, answer: a + b });
+            }
+
+            for (let i = 0; i < 100; i++) {
+                let a = Math.floor(Math.random() * 801) + 100;
+                let maxB = 1000 - a;
+                let b = Math.floor(Math.random() * (maxB - 100 + 1)) + 100;
+                GAME_DATA.bank[3].push({ text: `${a} + ${b} = ... ?`, answer: a + b });
+            }
+
+            const templates = [
+                (a, b) => `Budi memiliki ${a} kelereng. Ayah membelikan Budi ${b} kelereng lagi. Berapa jumlah kelereng Budi sekarang?`,
+                (a, b) => `Di taman ada ${a} bunga mawar dan ${b} bunga melati. Berapa jumlah semua bunga di taman?`,
+                (a, b) => `Ibu membuat ${a} kue cokelat dan ${b} kue keju. Berapa banyak kue yang dibuat Ibu?`,
+                (a, b) => `Siti membaca ${a} halaman buku kemarin. Hari ini Siti membaca ${b} halaman lagi. Berapa total halaman yang dibaca Siti?`,
+                (a, b) => `Kakek memelihara ${a} ayam jago dan ${b} ayam betina. Berapa jumlah seluruh ayam kakek?`,
+                (a, b) => `Di kolam ada ${a} ikan mas dan ${b} ikan koi. Berapa jumlah semua ikan di kolam?`,
+                (a, b) => `Kakak mengumpulkan ${a} perangko, lalu mendapat hadiah ${b} perangko dari paman. Berapa perangko kakak sekarang?`,
+                (a, b) => `Paman memanen ${a} buah apel dan ${b} buah mangga dari kebun. Berapa total buah yang dipanen paman?`,
+                (a, b) => `Di perpustakaan ada ${a} buku fiksi dan ${b} buku ilmu pengetahuan. Berapa total buku tersebut?`,
+                (a, b) => `Toko mainan menjual ${a} boneka beruang dan ${b} mobil-mobilan dalam sehari. Berapa total mainan yang terjual?`
+            ];
+
+            for (let i = 0; i < 100; i++) {
+                let tpl = templates[Math.floor(Math.random() * templates.length)];
+                let a = Math.floor(Math.random() * 491) + 10;
+                let b = Math.floor(Math.random() * 491) + 10;
+                GAME_DATA.bank[4].push({ text: tpl(a, b), answer: a + b });
+            }
+        }
+
+        function getQuestionsFromBank(level) {
+            let bankCopy = [...GAME_DATA.bank[level]].sort(() => 0.5 - Math.random());
+            return bankCopy.slice(0, LEVEL_CONFIG[level].total);
+        }
+
+        async function login() {
+            const nameInputEl = document.getElementById('player-name');
+            const nameInput = nameInputEl.value.trim();
+            
+            if (!nameInput) {
+                nameInputEl.classList.add('border-red-500');
+                nameInputEl.placeholder = "Isi namamu dulu yuk!";
+                setTimeout(() => nameInputEl.classList.remove('border-red-500'), 2000);
+                return;
+            }
+            
+            GAME_DATA.playerName = nameInput;
+            document.getElementById('welcome-text').innerText = `Halo, ${GAME_DATA.playerName}! 👋`;
+            document.getElementById('player-indicator').innerText = GAME_DATA.playerName;
+            
+            // Inisialisasi Audio saat pemain klik Mulai
+            await audioSys.init();
+            audioSys.playClick();
+            audioSys.playBGM('start');
+            
+            renderLevelMenu();
+            showScreen('levelSelect');
+        }
+
+        function renderLevelMenu() {
+            const container = document.getElementById('level-buttons-container');
+            container.innerHTML = '';
+            
+            for (let i = 1; i <= GAME_DATA.maxLevels; i++) {
+                const isUnlocked = GAME_DATA.unlockedLevels.includes(i);
+                const config = LEVEL_CONFIG[i];
+                
+                const btn = document.createElement('button');
+                btn.onclick = () => selectLevel(i, isUnlocked, btn);
+                
+                if (isUnlocked) {
+                    btn.className = "bg-white border-4 border-pink-300 hover:border-pink-500 text-pink-600 font-bold py-4 px-6 rounded-2xl shadow-sm transition-transform hover:scale-105 relative";
+                    btn.innerHTML = `
+                        <div class="text-2xl mb-1">${config.title}</div>
+                        <div class="text-sm font-normal text-pink-500">${config.desc}</div>
+                    `;
+                } else {
+                    btn.className = "bg-gray-100 border-4 border-gray-300 text-gray-500 font-bold py-4 px-6 rounded-2xl shadow-sm relative locked-level";
+                    btn.innerHTML = `
+                        <div class="text-2xl mb-1">${config.title}</div>
+                        <div class="text-sm font-normal text-gray-400">${config.desc}</div>
+                        <div class="absolute -top-3 -right-3 text-3xl bg-white rounded-full p-1 shadow">🔒</div>
+                    `;
+                }
+                container.appendChild(btn);
+            }
+        }
+
+        function selectLevel(level, isUnlocked, btnEl) {
+            if (!isUnlocked) {
+                audioSys.playWrong();
+                // Efek visual bergoyang jika diklik saat terkunci
+                btnEl.classList.add('shake');
+                setTimeout(() => btnEl.classList.remove('shake'), 400);
+                return;
+            }
+            
+            audioSys.playClick();
+            GAME_DATA.level = level;
+            audioSys.playBGM('level' + level);
+            showLevelIntro();
+        }
+
+        function showLevelIntro() {
+            GAME_DATA.questions = getQuestionsFromBank(GAME_DATA.level);
+            GAME_DATA.currentQIndex = 0;
+            GAME_DATA.score = 0;
+            GAME_DATA.mistakes = [];
+
+            document.getElementById('intro-title').innerText = LEVEL_CONFIG[GAME_DATA.level].title;
+            document.getElementById('intro-desc').innerText = LEVEL_CONFIG[GAME_DATA.level].desc;
+            
+            showScreen('intro');
+        }
+
+        function startLevel() {
+            audioSys.playClick();
+            showScreen('game');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const currentQ = GAME_DATA.questions[GAME_DATA.currentQIndex];
+            const totalQ = LEVEL_CONFIG[GAME_DATA.level].total;
+            
+            document.getElementById('level-indicator').innerText = `Level ${GAME_DATA.level}`;
+            document.getElementById('question-indicator').innerText = `Soal ${GAME_DATA.currentQIndex + 1}/${totalQ}`;
+            
+            const progressPct = ((GAME_DATA.currentQIndex) / totalQ) * 100;
+            document.getElementById('progress-bar').style.width = `${progressPct}%`;
+
+            document.getElementById('question-text').innerText = currentQ.text;
+            answerInput.value = '';
+            answerInput.focus();
+        }
+
+        function handleEnter(e) {
+            if (e.key === 'Enter') {
+                checkAnswer();
+            }
+        }
+
+        function checkAnswer() {
+            const userAnswer = parseInt(answerInput.value);
+            if (isNaN(userAnswer)) {
+                audioSys.playClick();
+                answerInput.focus();
+                return;
+            }
+
+            const currentQ = GAME_DATA.questions[GAME_DATA.currentQIndex];
+            const isCorrect = userAnswer === currentQ.answer;
+
+            const fIcon = document.getElementById('feedback-icon');
+            const fTitle = document.getElementById('feedback-title');
+            const fMsg = document.getElementById('feedback-msg');
+
+            if (isCorrect) {
+                audioSys.playCorrect();
+                GAME_DATA.score++;
+                fIcon.innerText = '🎉';
+                fTitle.innerText = 'Hebat!';
+                fTitle.className = 'text-3xl font-bold text-green-500 mb-2';
+                fMsg.innerText = 'Jawabanmu benar! Kamu luar biasa.';
+            } else {
+                audioSys.playWrong();
+                GAME_DATA.mistakes.push({
+                    q: currentQ.text,
+                    user: userAnswer,
+                    correct: currentQ.answer
+                });
+                
+                fIcon.innerText = '💡';
+                fTitle.innerText = 'Ups, Kurang Tepat';
+                fTitle.className = 'text-3xl font-bold text-orange-500 mb-2';
+                fMsg.innerHTML = `Jawabanmu <span class="font-bold text-red-500">${userAnswer}</span> masih kurang tepat.<br>Tidak apa-apa, tetap semangat belajar!<br><br>Jawaban yang benar adalah <span class="font-bold text-green-600 text-2xl">${currentQ.answer}</span>.`;
+            }
+
+            overlay.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            audioSys.playClick();
+            overlay.classList.add('hidden');
+            GAME_DATA.currentQIndex++;
+
+            if (GAME_DATA.currentQIndex < GAME_DATA.questions.length) {
+                loadQuestion();
+            } else {
+                document.getElementById('progress-bar').style.width = `100%`;
+                setTimeout(showReport, 500);
+            }
+        }
+
+        function showReport() {
+            showScreen('report');
+            
+            const totalQ = LEVEL_CONFIG[GAME_DATA.level].total;
+            const finalScore = Math.round((GAME_DATA.score / totalQ) * 100);
+            
+            document.getElementById('report-level-num').innerText = GAME_DATA.level;
+            document.getElementById('report-score').innerText = finalScore;
+            
+            const rEmoji = document.getElementById('report-emoji');
+            const rMsg = document.getElementById('report-message');
+            
+            // Logika Pembukaan Kunci Level (Minimal nilai 75)
+            if (finalScore >= 75) {
+                audioSys.playCorrect();
+                rEmoji.innerText = finalScore === 100 ? '🏆' : '⭐';
+                
+                const nextLevel = GAME_DATA.level + 1;
+                if (nextLevel <= GAME_DATA.maxLevels) {
+                    if (!GAME_DATA.unlockedLevels.includes(nextLevel)) {
+                        GAME_DATA.unlockedLevels.push(nextLevel);
+                        let msgBase = finalScore === 100 ? 'Sempurna! Kamu pantas dapat medali emas!' : 'Kerja bagus! Kamu berhasil mencapai target nilai.';
+                        rMsg.innerHTML = msgBase + '<br><span class="text-green-600 font-bold mt-2 inline-block">✨ Level ' + nextLevel + ' Terbuka! ✨</span>';
+                    } else {
+                        rMsg.innerText = finalScore === 100 ? 'Sempurna! Kamu pantas dapat medali emas!' : 'Kerja bagus! Nilaimu memuaskan.';
+                    }
+                } else {
+                    rMsg.innerText = 'Luar Biasa! Kamu telah menyelesaikan SEMUA LEVEL! 🎓';
+                }
+            } else {
+                rEmoji.innerText = '💪';
+                rMsg.innerText = 'Kamu sudah berusaha keras! Yuk, latihan lagi sampai dapat nilai minimal 75 untuk membuka level berikutnya.';
+            }
+
+            const mistakesContainer = document.getElementById('mistakes-container');
+            const mistakesList = document.getElementById('mistakes-list');
+            mistakesList.innerHTML = '';
+            
+            if (GAME_DATA.mistakes.length > 0) {
+                mistakesContainer.classList.remove('hidden');
+                GAME_DATA.mistakes.forEach(m => {
+                    const li = document.createElement('li');
+                    li.className = "border-b border-pink-100 pb-2 last:border-0";
+                    li.innerHTML = `<span class="block font-medium">${m.q}</span>
+                                    Jawabanmu: <del class="text-red-500">${m.user}</del> | 
+                                    Benar: <span class="text-green-600 font-bold">${m.correct}</span>`;
+                    mistakesList.appendChild(li);
+                });
+            } else {
+                mistakesContainer.classList.add('hidden');
+            }
+        }
+
+        function returnToMenu() {
+            audioSys.playClick();
+            audioSys.playBGM('start'); // Kembalikan musik latar ke musik awal
+            renderLevelMenu();
+            showScreen('levelSelect');
+        }
+
+    </script>
+</body>
+</html>
